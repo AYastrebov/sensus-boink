@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: MIT
- * Boink: two jellies side by side, drawn with OpenGL ES into the kit's QML tile. From sensus-jelly's host/jelly.c.
+ * Boink: two panels on a dress form, drawn with OpenGL ES into the kit's QML tile. From sensus-jelly's host/jelly.c.
  *
  * springs.h has the physics; the vertex shader bends one fixed mesh by them and the fragment shader makes it look
- * like jelly (shaders.h). Three draw calls: the ground, then the bodies, whose triangles are already sorted far to near.
+ * like satin (shaders.h). Three draw calls: the ground, then the bodies, whose triangles are already sorted far to near.
  * There is no depth buffer, texture or per-frame upload. On ES 3 it draws through a vertex array and a framebuffer
  * with 4 samples, for smooth edges; ES 2 is the fallback, with plain ones.
  * The spring approach was studied from Booboink (MIT, SlimeCodex); see THIRD-PARTY.md. All host moments run on Qt's thread.
@@ -109,7 +109,7 @@ static int smooth_w, smooth_h, smooth_many, smooth_reported;
 /* How finely it is drawn, best first; qualityNames in main.qml. A unit that cannot keep up
    moves down, the tile and the full screen each by themselves, and never up again before the
    next start: a picture that changes back and forth would be worse than a plain one. */
-enum { FULL_QUALITY, PLAIN_EDGES, FEW_BUBBLES, SMALL_PICTURE, QUALITIES };
+enum { FULL_QUALITY, PLAIN_EDGES, MATTE, SMALL_PICTURE, QUALITIES };
 enum { FPS_ENOUGH = 40, SLOW_REPORTS = 2 };  /* a frame too late for 60 a second probably comes at 30 */
 static int quality[2], quality_fixed[2];     /* [0] tile, [1] full screen */
 static unsigned fps_before[2];               /* at full quality, when it was given up */
@@ -349,7 +349,7 @@ static void use(const Program *p, int which)
   const Body *l = &pair.body[0], *r = &pair.body[1], *b = &pair.body[which > 0];
   int i, k = which > 0;
   const GLfloat values[UNIFORMS][4] = {
-    { lens_x, lens_y, quality[is_full] >= FEW_BUBBLES ? 0.0f : 1.0f, which ? BESIDE : -BESIDE },
+    { lens_x, lens_y, quality[is_full] >= MATTE ? 0.0f : 1.0f, which ? BESIDE : -BESIDE },
     { b->lean_x.at, b->lean_z.at, which < 0 ? r->lean_x.at : b->wave_x.at, which < 0 ? r->lean_z.at : b->wave_z.at },
     { b->stretch.at, b->bulge.at, b->twist.at, (float)moving * 0.001f },
     { poke_at[k][0], poke_at[k][1], poke_at[k][2], b->poke.at },
@@ -418,7 +418,7 @@ static void boink_draw(void)
       tile_set("nativeReady", 0);
     }
   }
-  if (gl_state > 0 && !make_look()) {        /* a look that this driver refuses: stay with the jelly */
+  if (gl_state > 0 && !make_look()) {        /* a look that this driver refuses: stay with satin */
     ihu_log(L"[boink] look %d does not work here", look);
     look = 0;
     tile_set("look", 0);
@@ -558,7 +558,7 @@ static void judge(unsigned fps)
   if (++slow_reports < SLOW_REPORTS) return;
   if (quality[is_full] == FULL_QUALITY) fps_before[is_full] = fps;
   if (next == PLAIN_EDGES && smooth_state <= 0) next++;  /* they are plain already */
-  if (next == FEW_BUBBLES && look != 0) next++;          /* only the gel has bubbles */
+  if (next == MATTE && look != 0) next++;          /* only satin has sheen */
   if (next == SMALL_PICTURE && smooth_state <= 0) next++;
   if (next < QUALITIES) {
     ihu_log(L"[boink] %u fps is too slow: %s goes from quality %d to %d", fps, is_full ? L"full screen" : L"tile", quality[is_full], next);
@@ -627,10 +627,10 @@ static float touch_body(float nx, float ny, int k)
 {
   const float wide = 1.56f, flat = 1.45f, middle = 0.46f;
   const Body *body = &pair.body[k];
-  float shift_x = body->lean_x.at * 0.4f, shift_z = body->lean_z.at * 0.4f;
-  float ex = ((k ? -BESIDE : BESIDE) - shift_x) * wide, ey = (2.6f - middle) * flat, ez = (5.6f - shift_z) * wide;
+  float shift_x = body->lean_x.at * 0.4f, shift_z = 0.10f + body->lean_z.at * 0.4f;
+  float ex = ((k ? -BESIDE : BESIDE) - shift_x) * wide, ey = (6.0f - middle) * flat, ez = -shift_z * wide;
   float dx = nx / lens_x, u = -ny / lens_y;
-  float dy = -0.3628f + 0.9319f * u, dz = -0.9319f - 0.3628f * u;
+  float dy = -1.0f, dz = -u;
   float a = (dx * dx + dz * dz) * wide * wide + dy * dy * flat * flat;
   float b = ex * dx * wide + ey * dy * flat + ez * dz * wide;
   float c = ex * ex + ey * ey + ez * ez - 1.0f;
@@ -638,8 +638,8 @@ static float touch_body(float nx, float ny, int k)
   if (under < 0.0f) return 0.0f;
   t = (-b - __builtin_sqrtf(under)) / a;
   poke_at[k][0] = ex / wide + dx * t;
-  poke_at[k][1] = clampf(2.6f + dy * t, 0.15f, 1.1f);
-  poke_at[k][2] = ez / wide + dz * t;
+  poke_at[k][1] = clampf(6.0f + dy * t, 0.15f, 1.1f);
+  poke_at[k][2] = ez / wide + dz * t + 0.10f;
   size = __builtin_sqrtf(dx * dx + dy * dy + dz * dz);
   push_way[k][0] = dx / size; push_way[k][1] = dy / size; push_way[k][2] = dz / size;
   return t;
@@ -694,7 +694,8 @@ void boink_touch(int action, int x, int y)
     Body *b = &pair.body[pair.held];
     float dx = (nx - press_x) * 5.7f / lens_x, dy = (ny - press_y) * 5.7f / lens_y;
     b->lean_x.target = clampf(base_x + dx * 0.95f, -0.58f, 0.58f);
-    b->stretch.target = clampf(base_s - dy * 0.35f, -0.26f, 0.26f);
+    b->lean_z.target = clampf(dy * 0.85f, -0.40f, 0.40f);
+    b->stretch.target = clampf(base_s - dy * 0.12f, -0.14f, 0.14f);
     b->twist.target = clampf(grip * dy * 0.35f, -0.35f, 0.35f);
   } else if (action == 0 && pair.held >= 0) {
     ihu_log(L"[boink] release deformation %d", (int)(pair.body[pair.held].lean_x.at * 1000.0f));
@@ -754,7 +755,7 @@ void on_placed(const TilePlace *p)
   if (view_h < 0) view_h = 0;
   if (view_w > 0 && view_h > 0) {            /* both fit, leaning outwards */
     float aspect = (float)view_w / (float)view_h;
-    lens_y = 3.4f * aspect;
+    lens_y = 3.62f * aspect;
     if (lens_y > 6.0f) lens_y = 6.0f;
     lens_x = lens_y / aspect;
   }

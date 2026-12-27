@@ -8,6 +8,7 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from PySide6.QtGui import QImage
 
 KIT = Path(os.environ.get('KIT') or Path(__file__).resolve().parents[1] / 'kit')
 sys.path.insert(0, str(KIT / 'sim'))
@@ -89,10 +90,12 @@ def touch():
 
 def looks():
     """Every finish compiles and draws, and after the last comes the first."""
-    names = ('jelly', 'soap', 'metal', 'stress')
+    names = ('satin', 'soap', 'metal', 'stress')
     shots = [app.out / f'look-{n}.png' for n in names]
     log, bad, _ = app.unit(
-        'looks', '--state 0.3,4 ' + ' '.join(f'--shot {1.2 + i},{s} --signal {1.5 + i},nextLook' for i, s in enumerate(shots)) + ' --exit-after 5')
+        'looks', '--state 0.3,4 ' + ' '.join(f'--shot {1.2 + i},{s} --signal {1.5 + i},nextLook' for i, s in enumerate(shots)) +
+        ' --signal 5,touched,1,169,593 --signal 5.2,touched,2,650,770'
+        f' --shot 6.5,{app.out / "strap.png"} --exit-after 7')
     for i in (1, 2, 3, 0):
         if f'[boink] look {i}\n' not in log:
             bad.append(f'look {i} was not reached')
@@ -160,7 +163,7 @@ def page():
              (8, 575, 748, 233))
     im = p.shot('tile')
     p.outside(im, (4, 600), (300, 315), (300, 900))
-    p.expect('inside the tile', im.pixelColor(12, 890).name(), '#101820')
+    p.expect('inside the tile', im.pixelColor(12, 890).name(), '#311f2b')
 
     p.tap('fullScreen')
     p.expect('full screen is asked for', [x for x in p.told if x[0] == 'wantsFullScreen'], [('wantsFullScreen',)])
@@ -208,6 +211,22 @@ def page():
 
 
 results = app.together({'springs': springs, 'native': native, 'boink': boink, 'touch': touch, 'looks': looks, 'steps': steps, 'fallback': fallback, 'es2-fallback': es2_fallback})
+if 'looks' in results:
+    # After cycling back to Studio, pull down and inward. The old shader
+    # left a skin-coloured gap between the strap and panel near row 430.
+    pull = QImage(str(app.out / 'strap.png'))
+    if pull.isNull():
+        results['looks'].append('missing strap screenshot')
+    else:
+        for y in range(345, 465):
+            if not any(pull.pixelColor(x, y).green() < 70 for x in range(130, 310)):
+                results['looks'].append(f'detached strap at row {y}')
+                break
+    # Different backgrounds alone used to hide a black mesh. Sample both satin panels.
+    satin = QImage(str(app.out / 'look-satin.png'))
+    for x in (245, 523):
+        if satin.isNull() or satin.pixelColor(x, 478).red() < 145:
+            results['looks'].append(f'no lit satin at x={x}')
 results.update(app.usual())
 if not app.only or 'page' in app.only:
     results['page'] = page()       # last: Qt wants the first thread

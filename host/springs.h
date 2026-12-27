@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * The physics of the pair: nothing here knows of the unit, so tests/springs.c runs it on the PC.
- * Two bodies stand side by side, fixed at the foot. Each is a handful of damped springs (Jelly's), and
+ * Two panels attach to a dress form at y = 0. Each is a handful of damped springs (Jelly's), and
  * where they would overlap a stiff, damped contact pushes them apart: that is the boink.
  * Units: a body is 0.64 in radius and 1.1 high.
  */
@@ -43,10 +43,10 @@ static float wider(const Body *b) { return b->bulge.at - 0.5f * b->stretch.at; }
 /* Sideways force on the modes of the right body; the left one gets the opposite. */
 static void contact(Pair *p, float *lean, float *wave, float *squeeze)
 {
-  /* height, radius there between flute and crease, so that they are seen to touch, and the two bending modes of bend() */
+  /* depth fraction, panel radius there, so that they are seen to touch, and the two bending modes of bend() */
   static const float at[CONTACTS][4] = {
-    { 0.30f, 0.630f, 0.1215f, 0.1746f }, { 0.50f, 0.605f, 0.3125f, 0.2750f },
-    { 0.70f, 0.565f, 0.5635f, 0.1274f }, { 0.85f, 0.500f, 0.7772f, -0.2673f } };
+    { 0.30f, 0.596f, 0.1215f, 0.1746f }, { 0.50f, 0.650f, 0.3125f, 0.2750f },
+    { 0.70f, 0.596f, 0.5635f, 0.1274f }, { 0.85f, 0.464f, 0.7772f, -0.2673f } };
   const Body *l = &p->body[0], *r = &p->body[1];
   float widths = wider(l) + wider(r), closing_most = 0.0f, dz = l->lean_z.at - r->lean_z.at;
   int i, touching = 0;
@@ -98,7 +98,7 @@ static void pair_step(Pair *p)
     /* The upper half is late whenever the body changes its speed. */
     spring(&b->wave_x, 5.9f * own, 0.07f, ax * 0.42f + way * wave * 0.3f, 0.13f);
     spring(&b->wave_z, 6.1f * own, 0.07f, az * 0.42f, 0.13f);
-    spring(&b->bulge, 5.2f * own, 0.08f, as * -0.30f + squeeze * 0.10f, 0.12f);
+    spring(&b->bulge, 5.2f * own, p->apart < 5 ? 0.25f : 0.08f, as * -0.30f + squeeze * 0.10f, 0.12f);
     spring(&b->twist, 3.3f * own, 0.08f, 0.0f, 0.45f);
     spring(&b->poke, 4.6f, held ? 0.50f : 0.16f, 0.0f, 0.34f);
   }

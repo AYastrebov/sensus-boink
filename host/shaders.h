@@ -6,12 +6,11 @@
  */
 #define GLSL(...) #__VA_ARGS__ "\n"
 
-/* The camera: at EYE, looking down a little. tools/gen_mesh.py has the same EYE,
-   and boink_touch() in boink.c follows the same rays. */
+/* Face the mannequin. Local y is depth toward us, z points down. */
 #define CAMERA GLSL( \
-  const highp vec3 EYE = vec3(0.0, 2.6, 5.6); \
-  const highp vec3 AHEAD = vec3(0.0, -0.3628, -0.9319); \
-  const highp vec3 UP = vec3(0.0, 0.9319, -0.3628); )
+  const highp vec3 EYE = vec3(0.0, 6.0, 0.0); \
+  const highp vec3 AHEAD = vec3(0.0, -1.0, 0.0); \
+  const highp vec3 UP = vec3(0.0, 0.0, -1.0); )
 
 /* The surface between the two, x at a height: half way between their skins. Neither goes past it, so where they
    meet both are flat, and since each lies on its side of it no depth buffer is needed. */
@@ -26,7 +25,7 @@
 static const char body_vertex[] = CAMERA WALL GLSL(
   attribute highp vec4 a_pos;
   attribute highp vec4 a_normal;
-  uniform highp vec4 u_lens;      /* focal length x, y; 1 for all the bubbles; x of the foot */
+  uniform highp vec4 u_lens;      /* focal length x, y; 1 for satin sheen; x of the foot */
   uniform highp vec4 u_lean;      /* first bending mode x, z; second x, z */
   uniform highp vec4 u_body;      /* stretch, bulge, twist, seconds */
   uniform highp vec4 u_poke;      /* where a finger pressed, and how deep */
@@ -35,7 +34,7 @@ static const char body_vertex[] = CAMERA WALL GLSL(
   varying highp vec3 v_pos;
   varying highp vec4 v_normal;    /* and how much the skin is stretched here */
 
-  /* Everything is 0 at the foot: the jelly sticks to the floor. */
+  /* Everything is 0 at the foot: the panel stays pinned to the dress form. */
   highp vec3 bend(highp vec3 p) {
     highp float h = p.y / 1.1;
     highp float first = h * h * (1.5 - 0.5 * h);
@@ -78,7 +77,7 @@ static const char ground_vertex[] = GLSL(
 );
 
 /* ---- fragment shaders. Colours are display values, not linear ones. ----
-   "#define LOOK n" goes before this text: 0 jelly, 1 soap bubble, 2 liquid metal, 3 stress map. */
+   "#define LOOK n" goes before this text: 0 satin, 1 soap bubble, 2 liquid metal, 3 stress map. */
 #define FRAGMENT_HEAD \
   "#ifdef GL_OES_standard_derivatives\n" \
   "#extension GL_OES_standard_derivatives : enable\n" \
@@ -96,50 +95,42 @@ static const char ground_vertex[] = GLSL(
   /* less than one step of 8 bits, against bands in the dark */ \
   "float grain() { return (fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) - 0.5) / 255.0; }\n"
 
-/* two flavours: GLOW, the light behind a body, and CAST, the light that came through it; left and right */
-static const char ground_fragment[] = FRAGMENT_HEAD CAMERA
-  "#if LOOK == 0\n"
-  "const vec3 GLOW = vec3(0.34, 0.05, 0.11); const vec3 CAST = vec3(0.52, 0.035, 0.08); const vec3 GLOW2 = vec3(0.10, 0.25, 0.05); const vec3 CAST2 = vec3(0.16, 0.42, 0.03);\n"
-  "#elif LOOK == 1\n"
-  "const vec3 GLOW = vec3(0.075, 0.075, 0.19); const vec3 CAST = vec3(0.12, 0.15, 0.30); const vec3 GLOW2 = GLOW; const vec3 CAST2 = CAST;\n"
-  "#elif LOOK == 2\n"
-  "const vec3 GLOW = vec3(0.22, 0.235, 0.28); const vec3 CAST = vec3(0.03); const vec3 GLOW2 = vec3(0.28, 0.21, 0.10); const vec3 CAST2 = CAST;\n"
-  "#else\n"
-  "const vec3 GLOW = vec3(0.153, 0.20, 0.267); const vec3 CAST = vec3(0.02); const vec3 GLOW2 = GLOW; const vec3 CAST2 = CAST;\n"
-  "#endif\n"
-  GLSL(
+/* Fixed dress form behind the two moving panels. Coordinates on the chest plane. */
+#define DRESS GLSL( \
+  vec3 studio(vec3 c, float y) { \
+    vec3 wall = mix(vec3(0.19,0.10,0.16),vec3(0.37,0.22,0.27),smoothstep(-1.2,1.2,y)); \
+    return mix(c,wall,smoothstep(0.84,1.50,abs(y))); \
+  } \
+  vec3 dress(vec2 p, vec4 lean) { \
+    float x = abs(p.x), y = p.y; \
+    float side = 1.18 + 0.20*smoothstep(-1.26,0.15,y) - 0.085*exp(-9.0*(y-0.75)*(y-0.75)); \
+    float edge = side-x; \
+    float light = 0.93-0.05*p.x-0.11*x*x; \
+    float hollow = exp(-20.0*x*x-3.0*(y-0.07)*(y-0.07)); \
+    vec3 skin = vec3(0.99,0.67,0.51)*(light-0.46*hollow); \
+    skin += vec3(0.30,0.27,0.22)*exp(-14.0*abs(edge))*smoothstep(-0.8,1.1,p.x); \
+    vec2 shift = p.x < 0.0 ? lean.xy : lean.zw; \
+    vec2 under = vec2(x-0.73-0.34*sign(p.x)*shift.x,y+0.36+0.36*shift.y); \
+    skin *= 0.42+0.58*smoothstep(0.14,0.58,dot(under,under)); \
+    float strap = abs(x-0.90+0.29*(y-0.49)); \
+    float cord = min(max(strap,y < 0.49 ? 1.0 : 0.0),max(abs(y+0.60),x-0.50)); \
+    skin = mix(skin,vec3(0.59,0.03,0.10),1.0-smoothstep(0.013,0.023,cord)); \
+    vec3 bg = vec3(0.31,0.18,0.23)+vec3(0.19,0.11,0.09)*max(0.0,1.0-0.3*dot(p,p)); \
+    return mix(bg,skin,smoothstep(-0.01,0.01,edge)); \
+  } \
+) \
+
+static const char ground_fragment[] = FRAGMENT_HEAD DRESS GLSL(
   uniform highp vec4 u_lens;
-  uniform highp vec4 u_lean;                           /* here: left x, z; right x, z */
+  uniform highp vec4 u_lean;
   varying highp vec2 v_screen;
-  const vec3 PAGE = vec3(0.0627, 0.0941, 0.1255);      /* #101820 */
-  /* on the floor: x the shadow of the body whose foot is at `foot`, y the light that came through it */
-  vec2 below(vec2 p, vec2 lean) {
-    vec2 q = p - vec2(0.16, 0.11) - lean * 0.5;
-    float shade = 1.0 - smoothstep(0.36, 0.98, length(q));
-    float near = 1.0 - smoothstep(0.54, 0.76, length(p));
-    vec2 k = q - vec2(0.16, 0.36);
-    return vec2(0.60 * shade + 0.30 * near, exp(-11.0 * dot(k, k)) * (1.0 - 0.7 * near));
-  }
   void main() {
-    vec3 ray = AHEAD + vec3(v_screen.x / u_lens.x, 0.0, 0.0) + UP * (v_screen.y / u_lens.y);
-    /* the backdrop: a glow behind each body, gone before the edge of the viewport */
-    vec2 g = vec2(v_screen.x / u_lens.x, v_screen.y / u_lens.y) * 3.6;
-    vec2 off = vec2(u_lens.w * 1.05, 0.0);
-    float edge = smoothstep(1.0, 0.30, length(v_screen));
-    float glow = exp(-2.6 * dot(g + off, g + off)) * edge;
-    float glow2 = exp(-2.6 * dot(g - off, g - off)) * edge;
-    vec3 c = PAGE + GLOW * glow + GLOW2 * glow2;
-    vec2 p = EYE.xz + ray.xz * (EYE.y / max(0.05, -ray.y));
-    vec2 one = below(p + vec2(u_lens.w, 0.0), u_lean.xy);
-    vec2 two = below(p - vec2(u_lens.w, 0.0), u_lean.zw);
-    vec2 rim = smoothstep(vec2(1.0), vec2(0.70, 0.75), abs(v_screen));
-    c *= (1.0 - one.x * rim.x * rim.y) * (1.0 - two.x * rim.x * rim.y);
-    c += (CAST * one.y + CAST2 * two.y) * (rim.x * rim.y);
-    gl_FragColor = vec4(c + grain() * min(1.0, (glow + glow2) * 40.0), 1.0);
+    vec2 p = v_screen * 6.0 / u_lens.xy;
+    gl_FragColor = vec4(studio(dress(p,u_lean),p.y)+grain(),1.0);
   }
 );
 
-static const char body_fragment[] = FRAGMENT_HEAD CAMERA GLSL(
+static const char body_fragment[] = FRAGMENT_HEAD CAMERA DRESS GLSL(
   uniform highp vec4 u_lens;
   uniform highp vec4 u_lean;
   uniform highp vec4 u_body;
@@ -169,50 +160,39 @@ static const char body_fragment[] = FRAGMENT_HEAD CAMERA GLSL(
   }
   float glint(vec3 r, vec3 axis, float focus) { return pow(max(0.0, dot(r, normalize(axis))), focus); }
 )
+GLSL(
+  /* Interpolate signed offsets before taking abs: blending two finished
+     outlines can erase the cloth between the moving panel and fixed strap. */
+  float hemAt(vec2 plane) {
+    float side = 2.0*u_push.w-1.0;
+    float z = v_rest.z;
+    float t = smoothstep(-0.25,0.49,plane.y);
+    float offset = mix(side*v_rest.x-0.09+0.065*z,
+                       side*plane.x-0.90+0.29*max(plane.y-0.49,0.0),t);
+    float width = mix(0.58*(z+0.44)+0.035,0.018+0.62*(0.50-plane.y),t);
+    return max(0.018,width)-abs(offset);
+  }
+)
   "#if LOOK == 0\n"
 GLSL(
-  /* The way from p along d until the body ends, taking it for an ellipsoid. */
-  float way(vec3 p, vec3 d) {
-    vec3 k = vec3(1.56, 1.45, 1.56);
-    vec3 a = (p - vec3(u_lens.w + u_lean.x * 0.45, 0.46, u_lean.y * 0.45)) * k;
-    vec3 b = d * k;
-    float bb = dot(b, b);
-    float ab = dot(a, b);
-    return max(0.0, (sqrt(max(0.0, ab * ab - bb * (dot(a, a) - 1.5))) - ab) / bb);
-  }
-  /* Trapped air: x how much of the pixel it covers, y its shine. */
-  vec2 pockets(vec2 p) {
-    vec2 id = floor(p);
-    vec3 seed = fract(sin(vec3(dot(id, vec2(12.99, 78.23)), dot(id, vec2(39.35, 11.14)), dot(id, vec2(73.16, 52.24)))) * 437.585);
-    vec2 q = fract(p) - 0.23 - 0.54 * seed.xy;
-    float rad = 0.045 + 0.13 * seed.z * seed.z;
-    float aa = clamp(0.6 * WIDTH(p.x, 0.03) + 0.6 * WIDTH(p.y, 0.03), 0.004, 1.0);
-    float d = length(q);
-    float air = 1.0 - smoothstep(rad - aa, rad + aa, d);
-    float rim = 1.0 - smoothstep(0.0, aa + 0.24 * rad, abs(d - rad));
-    float shine = 1.0 - smoothstep(0.0, aa + 0.45 * rad, length(q + vec2(0.37, -0.42) * rad));
-    float keep = step(0.66, fract(seed.x * 42.1 + seed.y * 7.3)) * (1.0 - smoothstep(0.07, 0.31, aa));
-    return vec2(air, 0.66 * rim * smoothstep(-rad, rad, q.x - q.y) + shine) * keep;
-  }
   vec3 finish(vec3 n, vec3 v, vec3 r, float face, vec3 wn, vec3 wv) {
-    vec3 through_body = refract(-wv, wn, 0.735);
-    vec3 ray = seen(through_body);
-    float path = clamp(way(v_pos, through_body) / 1.5, 0.0, 1.0) * (0.50 + 0.50 * face);
-    vec3 through = exp(-mix(vec3(0.69, 5.4, 5.5), vec3(3.3, 0.80, 5.6), u_push.w) * path);
-    float back = smoothstep(0.02, 0.40, dot(ray.xy, vec2(-0.42, 0.93)));
-    vec3 c = through * (0.50 + 1.25 * back + 0.35 * (1.0 - face));
-    c += mix(vec3(0.37, 0.009, 0.026), vec3(0.07, 0.24, 0.006), u_push.w) * (1.0 - path) + mix(vec3(0.42, 0.055, 0.008), vec3(0.14, 0.27, 0.0), u_push.w) * back;
-    /* two layers of air at different depths, so they slide against each other */
-    vec2 p = v_rest.xy + v_rest.z * vec2(0.33, -0.36);
-    vec2 air = pockets((p + ray.xy * 0.05) * 8.5);
-    if (u_lens.z > 0.5) air += 0.5 * pockets((p + ray.xy * 0.20) * 14.0 + 7.0);
-    air *= smoothstep(0.25, 0.55, face);
-    c = c * (1.0 - air.x * 0.30) + air.y * mix(vec3(0.62, 0.27, 0.21), vec3(0.40, 0.58, 0.20), u_push.w);
-    float spec = room(r, 0.10);
-    float fresnel = pow(1.0 - face, 3.6);
-    float wet = glint(r, vec3(-0.66, 0.72, 0.48), 66.0) + 0.65 * glint(r, vec3(0.7, 0.15, -0.31), 40.0);
-    c += spec * spec * (0.12 + fresnel * 0.60) + 0.20 * pow(spec, 8.0) + wet * 0.75;
-    return c + 0.26 * fresnel;
+    float key = dot(n,normalize(vec3(-0.82,0.74,0.63)));
+    float rim = max(0.0,dot(n,normalize(vec3(1.0,0.45,-0.22))));
+    float shade = smoothstep(-0.74,0.78,key);
+    vec3 skin = mix(vec3(0.45,0.19,0.13),vec3(0.96,0.65,0.49),shade);
+    skin += vec3(0.48,0.41,0.35)*rim*rim;
+    float x = v_rest.x * (2.0*u_push.w-1.0);
+    float z = v_rest.z;
+    float hem = hemAt(vec2(v_pos.x,-v_pos.z)*(6.0/(6.0-v_pos.y)));
+    float fold = sin(43.0*x+7.0*z)*smoothstep(0.41,0.83,z);
+    vec3 cloth = mix(vec3(0.23,0.008,0.05),vec3(0.77,0.065,0.14),shade);
+    cloth *= 1.0+0.24*fold-0.28*exp(-95.0*abs(hem-0.034));
+    if (u_lens.z > 0.5) {
+      float sheen = max(0.0,dot(n,normalize(vec3(-0.46,0.42,0.8))));
+      cloth += vec3(0.13,0.066,0.063)*pow(sheen,10.0)+vec3(0.28,0.048,0.058)*rim;
+      skin += vec3(0.14,0.12,0.10)*pow(sheen,16.0);
+    }
+    return mix(skin,cloth,smoothstep(-0.007,0.007,hem));
   }
 )
   "#elif LOOK == 1\n"
@@ -276,6 +256,12 @@ GLSL(
     vec3 c = finish(n, v, reflect(-v, n), face, wn, wv);
     c *= mix(0.42, 1.0, smoothstep(0.0, 0.38, v_rest.y));   /* less light reaches the foot */
     c *= mix(0.50, 1.0, smoothstep(0.0, 0.30, v_rest.w));   /* nor the side where the other one stands */
+    vec2 plane = vec2(v_pos.x,-v_pos.z) * (6.0 / (6.0 - v_pos.y));
+    if (LOOK == 0 && plane.y > 0.14) {
+      float join = max(1.0-smoothstep(0.14,0.59,plane.y),smoothstep(-0.012,0.0,hemAt(plane))*(1.0-smoothstep(0.49,0.58,plane.y)));
+      c = mix(dress(plane,u_lean.xyxy),c,join);
+    }
+    c = studio(c,plane.y);
     gl_FragColor = vec4(clamp(c + grain(), 0.0, 1.0), 1.0);
   }
 );

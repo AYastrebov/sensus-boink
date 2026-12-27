@@ -1,29 +1,29 @@
 {
-  "tint": "#c9efb4",
-  "ink": "#12300a",
-  "accent": "#2f7a16",
-  "headline": "Two jellies on your Volvo's Sensus screen, to knock together while parked",
-  "lead": "Drag one into the other: it boinks, both squash flat where they meet, and both wobble until they rest.",
+  "tint": "#f2dade",
+  "ink": "#33101c",
+  "accent": "#a3213b",
+  "headline": "An interactive 3D bust for Volvo Sensus",
+  "lead": "Drag one side of the bodice into the other: it boinks, both squash flat where they meet, and both wobble until they rest.",
   "hero": {
     "image": "images/boink-hit.png",
-    "alt": "A red jelly bent over and pressed into a green one"
+    "alt": "The left satin panel pressed into the right"
   },
   "does": [
     "Drag one into the other, or pull it away and let go. Poke it for a dent.",
     "It counts the boinks.",
-    "**Next look** goes through jelly, soap bubble, liquid metal and a stress map.",
-    "If the unit is too slow for it, it leaves out smooth edges, then some bubbles, then resolution, and says so."
+    "**Next look** goes through Studio, soap bubble, liquid metal and a stress map.",
+    "If the unit is too slow for it, it leaves out smooth edges, then the satin sheen, then resolution, and says so."
   ],
   "know": [
     "**No car has run it yet.** It has run in a PC simulator only, so nobody knows yet how fast it is on a unit.",
-    "**Only while parked.** It cannot tell whether the car drives.",
+    "**For adults, while parked only.** It cannot tell whether the car drives.",
     "One finger, no sound. It does not go online and asks the car nothing."
   ],
   "shots": [
     {
       "image": "images/boink-full.png",
-      "alt": "A red and a green jelly at rest",
-      "caption": "Jelly"
+      "alt": "Red satin halter top at rest",
+      "caption": "Studio"
     },
     {
       "image": "images/boink-soap.png",

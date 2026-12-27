@@ -1,53 +1,27 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Generate the fluted moulded jelly that host/boink.c draws twice.
-
-This is a development-time generator, not part of the app package. The jelly stands
-on y = 0. There is one set of vertices and two lists of triangles, for the left and the
-right one, which the fixed camera sees from two sides: triangles that can never face it
-are left out, and the rest are sorted far to near once, here. So the host needs neither
-a depth buffer nor a sort of its own.
+"""Front-facing bodice panels. Local y points out of the chest, z down.
+Sort once for the fixed camera; no depth buffer on the tile.
 """
 import math
 from pathlib import Path
 
-LOBES, PER_LOBE = 10, 10
-AROUND = LOBES * PER_LOBE
-SCALE = 2.0                         # positions are shorts, 32767 = 2.0; the shader multiplies
-EYE = (0.0, 2.6, 5.6)
-BESIDE = 0.69                       # as in host/springs.h; EYE: the same camera as in host/shaders.h and touch_body() in host/boink.c
+AROUND = 80
+SCALE = 2.0
+EYE = (0.0, 6.0, 0.0)
+BESIDE = 0.69
 ROOT = Path(__file__).resolve().parents[1]
 
-# the outline, bottom to top: (radius, height)
-outline = []
-for i in range(6):                  # rounded foot
-    a = math.radians(-75 + 85 * i / 5)
-    outline.append((0.54 + 0.08 * math.cos(a), 0.08 + 0.08 * math.sin(a)))
-for i in range(1, 10):              # side, a little convex
-    t = i / 9
-    outline.append((0.619 - 0.072 * t + 0.02 * math.sin(math.pi * t), 0.094 + 0.70 * t))
-for i in range(1, 12):              # a round shoulder
-    a = math.radians(9 + 81 * i / 11)
-    outline.append((0.27 + 0.28 * math.cos(a), 0.74 + 0.36 * math.sin(a)))
-for i in range(1, 6):               # top, a shallow dimple
-    t = i / 5
-    outline.append((0.27 * (1 - t), 1.10 - 0.025 * t * t * (3 - 2 * t)))
-
-
-def smooth(a, b, x):
-    t = min(1, max(0, (x - a) / (b - a)))
-    return t * t * (3 - 2 * t)
+# A rounded lower cup and a longer, gently sloping upper panel.
+ROWS = 40
 
 
 def point(row, angle):
-    row = min(len(outline) - 1, max(0, row))
-    k = min(len(outline) - 2, int(row))
-    f = row - k
-    r = outline[k][0] * (1 - f) + outline[k + 1][0] * f
-    y = outline[k][1] * (1 - f) + outline[k + 1][1] * f
-    lobe = math.sqrt(math.cos(LOBES * angle / 2) ** 2 + 0.04)      # round outside, a crease between
-    r *= 1 + 0.13 * smooth(0.15, 0.52, r) * (lobe - 0.72)
-    return r * math.cos(angle), y, r * math.sin(angle)
+    a = (min(ROWS - 1, max(0, row)) - 9) * math.pi / 60
+    r, y = 0.65 * math.cos(a), 0.55 + 0.55 * math.sin(a)
+    z = r * math.sin(angle)
+    # Lower the apex and flatten the slope towards the collarbone.
+    return r * math.cos(angle), y, z + 0.19 - 0.32 * (1.1 - y) - 0.22 * min(z, 0)**2
 
 
 def sub(a, b): return [p - q for p, q in zip(a, b)]
@@ -59,18 +33,18 @@ def unit(a):
 
 
 verts, normals = [], []
-for j in range(len(outline)):
+for j in range(ROWS):
     for i in range(AROUND):
         a = 2 * math.pi * i / AROUND
         verts.append(point(j, a))
-        if j == len(outline) - 1:
+        if j == ROWS - 1:
             normals.append([0, 1, 0])
         else:
             normals.append(unit(cross(sub(point(j + 0.5, a), point(j - 0.5, a)), sub(point(j, a + 0.01), point(j, a - 0.01)))))
 
 def triangles(eye):
     faces = []
-    for j in range(len(outline) - 1):
+    for j in range(ROWS - 1):
         for i in range(AROUND):
             a, b = j * AROUND + i, j * AROUND + (i + 1) % AROUND
             for f in ((a, a + AROUND, b), (b, a + AROUND, b + AROUND)):

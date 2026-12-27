@@ -22,7 +22,7 @@ Item {
     property string status: "waiting for GLES 2"
     property int look: 0
     property int boinks: 0                  // since the start
-    property var lookNames: ["Jelly", "Soap bubble", "Liquid metal", "Stress map"]
+    property var lookNames: ["Studio", "Soap bubble", "Liquid metal", "Stress map"]
 
     // The native viewport and this area use the same margins as host/boink.c.
     property int areaTop: root.full ? 92 : 76
@@ -33,7 +33,7 @@ Item {
     property int areaHeight: Math.max(0, root.placeHeight - root.areaTop - root.areaBottom)
 
     property int quality: 0
-    property var qualityNames: ["full quality", "plain edges", "fewer bubbles", "smaller picture"]
+    property var qualityNames: ["full quality", "plain edges", "matte", "smaller picture"]
 
     signal wantsFullScreen()
     signal nextLook()
@@ -46,13 +46,13 @@ Item {
         width: root.placeWidth
         height: root.banner
         visible: root.banner > 0
-        color: "#101820"
+        color: "#301e2a"
         Image { id: logo; x: 26; anchors.verticalCenter: parent.verticalCenter; source: "logo.png" }
         Text {
             anchors.left: logo.right
             anchors.leftMargin: 20
             anchors.verticalCenter: parent.verticalCenter
-            text: "Boink"
+            text: "Booboink"
             color: "#ffffff"
             font.pixelSize: 44
         }
@@ -71,7 +71,12 @@ Item {
         y: root.placeY
         width: root.placeWidth
         height: root.placeHeight
-        color: "#101820"
+        color: "#52333f"
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#754a56" }
+            GradientStop { position: 0.55; color: "#52333f" }
+            GradientStop { position: 1.0; color: "#301e2a" }
+        }
         clip: true
     }
 
@@ -79,7 +84,7 @@ Item {
         x: root.placeX + 24
         y: root.placeY + 12
         width: Math.max(0, root.placeWidth - 280)
-        text: root.nativeReady ? root.lookNames[root.look] : "Boink"
+        text: root.nativeReady ? root.lookNames[root.look] : "Booboink"
         color: "#ffffff"
         font.pixelSize: 30
         elide: Text.ElideRight
@@ -126,7 +131,7 @@ Item {
                 anchors.centerIn: parent
                 spacing: 12
                 Repeater {
-                    model: ["#b3203c", "#4f9a1e"]
+                    model: ["#b3203c", "#e23e59"]
                     Rectangle {
                         width: Math.max(1, Math.min(fallback.width * 0.5, fallback.height) * 0.60)
                         height: width
