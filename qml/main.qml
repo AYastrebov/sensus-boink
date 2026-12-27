@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Boink. Qt 5.1: QtQuick 2.0 and ES5 only; no QtQuick.Controls.
+// Booboink. Qt 5.1: QtQuick 2.0 and ES5 only; no QtQuick.Controls.
 import QtQuick 2.0
 
 Item {
@@ -61,7 +61,7 @@ Item {
             anchors.rightMargin: 24
             anchors.verticalCenter: parent.verticalCenter
             text: "beta"
-            color: "#8fb7c4"
+            color: "#d9a9b4"
             font.pixelSize: 22
         }
     }
@@ -95,7 +95,7 @@ Item {
         width: Math.max(0, root.placeWidth - 280)
         objectName: "status"
         text: root.boinks > 0 ? "Boinks: " + root.boinks : root.status
-        color: "#8fa3ad"
+        color: "#c9a3ac"
         font.pixelSize: 19
         elide: Text.ElideRight
     }
@@ -108,7 +108,7 @@ Item {
         visible: root.nativeReady !== 0
         label: "Next look"
         pixels: 24
-        base: "#2a3640"
+        base: "#7a2338"
         onTapped: root.nextLook()
     }
 
@@ -120,7 +120,7 @@ Item {
         height: root.areaHeight
         visible: width > 0 && height > 0
 
-        Rectangle { anchors.fill: parent; color: "#101820" }
+        Rectangle { anchors.fill: parent; color: "#3a2530" }
 
         Item {
             id: fallback
@@ -146,7 +146,7 @@ Item {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 8
                 text: "No picture: OpenGL ES 2 did not start"
-                color: "#8fb7c4"
+                color: "#d9a9b4"
                 font.pixelSize: 18
             }
         }
@@ -158,6 +158,8 @@ Item {
             onPressed: root.touched(1, root.areaX + mouse.x, root.areaY + mouse.y)
             onPositionChanged: if (pressed) root.touched(2, root.areaX + mouse.x, root.areaY + mouse.y)
             onReleased: root.touched(0, root.areaX + mouse.x, root.areaY + mouse.y)
+            // the unit took the finger away (another view came): let go, or the panel stays held
+            onCanceled: root.touched(0, root.areaX, root.areaY)
         }
     }
 
@@ -166,7 +168,7 @@ Item {
         y: root.placeY + root.placeHeight - 68
         width: Math.max(0, root.placeWidth - (root.full ? 48 : 280))
         text: "Not for use while driving"
-        color: "#8fa3ad"
+        color: "#c9a3ac"
         font.pixelSize: 20
         elide: Text.ElideRight
     }
@@ -175,7 +177,7 @@ Item {
         y: root.placeY + root.placeHeight - 38
         width: Math.max(0, root.placeWidth - (root.full ? 48 : 280))
         text: root.fps + " fps  |  " + root.qualityNames[root.quality]
-        color: "#5f727c"
+        color: "#a07f89"
         font.pixelSize: 17
         elide: Text.ElideRight
     }
@@ -188,7 +190,7 @@ Item {
         visible: !root.full
         label: "Full screen"
         pixels: 24
-        base: "#2a3640"
+        base: "#7a2338"
         onTapped: root.wantsFullScreen()
     }
 }

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT
- * Boink: two panels on a dress form, drawn with OpenGL ES into the kit's QML tile. From sensus-jelly's host/jelly.c.
+ * Booboink: two panels on a dress form, drawn with OpenGL ES into the kit's QML tile. From sensus-jelly's host/jelly.c.
  *
  * springs.h has the physics; the vertex shader bends one fixed mesh by them and the fragment shader makes it look
  * like satin (shaders.h). Three draw calls: the ground, then the bodies, whose triangles are already sorted far to near.
@@ -38,6 +38,8 @@ enum { GL_CURRENT_PROGRAM = 0x8B8D, GL_ARRAY_BUFFER_BINDING = 0x8894,
   X(void, glAttachShader, (GLuint, GLuint)) \
   X(void, glBindAttribLocation, (GLuint, GLuint, const char *)) \
   X(void, glLinkProgram, (GLuint)) \
+  X(void, glDeleteShader, (GLuint)) \
+  X(void, glDeleteProgram, (GLuint)) \
   X(void, glGetProgramiv, (GLuint, GLenum, GLint *)) \
   X(void, glUseProgram, (GLuint)) \
   X(GLboolean, glIsProgram, (GLuint)) \
@@ -99,6 +101,7 @@ static int gl_state;                         /* 0: not compiled, 1: ready, -1: u
 enum { LOOKS = 4 };                          /* LOOK in shaders.h, lookNames in main.qml */
 static Program grounds[LOOKS], bodies[LOOKS]; /* made when a look is first wanted */
 static int look;
+static int refused[LOOKS];                   /* this driver does not take the look's shaders: it is left out */
 static DWORD moving;                         /* milliseconds, for the looks that flow */
 static GLuint vertex_array, vertex_buffer, index_buffer;
 static int vao_state;                        /* 0: not tried, 1: usable, -1: use ES 2 */
@@ -299,8 +302,10 @@ static GLuint make_shader(GLenum kind, const char *text)
   p_glShaderSource(s, 2, parts, 0);
   p_glCompileShader(s);
   p_glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
-  if (!ok) ihu_log(L"[boink] shader %x does not compile", kind);
-  return ok ? s : 0;
+  if (ok) return s;
+  ihu_log(L"[boink] shader %x does not compile", kind);
+  p_glDeleteShader(s);
+  return 0;
 }
 
 static int make_program(Program *p, const char *vertex, const char *fragment)
@@ -310,15 +315,27 @@ static int make_program(Program *p, const char *vertex, const char *fragment)
   GLuint f = make_shader(GL_FRAGMENT_SHADER, fragment);
   GLint ok = 0;
   int i;
-  if (!v || !f) return 0;
-  p->id = p_glCreateProgram();
-  p_glAttachShader(p->id, v);
-  p_glAttachShader(p->id, f);
-  p_glBindAttribLocation(p->id, 0, "a_pos");
-  p_glBindAttribLocation(p->id, 1, "a_normal");
-  p_glLinkProgram(p->id);
-  p_glGetProgramiv(p->id, GL_LINK_STATUS, &ok);
-  if (!ok) { ihu_log(L"[boink] the program does not link"); return 0; }
+  GLuint id;
+  if (!v || !f) {                            /* the name 0 is ignored */
+    p_glDeleteShader(v);
+    p_glDeleteShader(f);
+    return 0;
+  }
+  id = p_glCreateProgram();
+  p_glAttachShader(id, v);
+  p_glAttachShader(id, f);
+  p_glBindAttribLocation(id, 0, "a_pos");
+  p_glBindAttribLocation(id, 1, "a_normal");
+  p_glLinkProgram(id);
+  p_glGetProgramiv(id, GL_LINK_STATUS, &ok);
+  p_glDeleteShader(v);                       /* the program keeps what it needs of them */
+  p_glDeleteShader(f);
+  if (!ok) {                                 /* never kept: a program with a name counts as ready */
+    ihu_log(L"[boink] the program does not link");
+    p_glDeleteProgram(id);
+    return 0;
+  }
+  p->id = id;
   for (i = 0; i < UNIFORMS; i++) p->at[i] = p_glGetUniformLocation(p->id, uniform_names[i]);
   return 1;
 }
@@ -326,8 +343,11 @@ static int make_program(Program *p, const char *vertex, const char *fragment)
 static int make_look(void)
 {
   if (bodies[look].id) return 1;
-  return make_program(&grounds[look], ground_vertex, ground_fragment) &&
-         make_program(&bodies[look], body_vertex, body_fragment);
+  if (refused[look]) return 0;
+  if ((grounds[look].id || make_program(&grounds[look], ground_vertex, ground_fragment)) &&
+      make_program(&bodies[look], body_vertex, body_fragment)) return 1;
+  refused[look] = 1;
+  return 0;
 }
 
 /* Leaves its buffers bound; boink_draw puts Qt's back. */
@@ -418,10 +438,10 @@ static void boink_draw(void)
       tile_set("nativeReady", 0);
     }
   }
-  if (gl_state > 0 && !make_look()) {        /* a look that this driver refuses: stay with satin */
+  if (gl_state > 0 && !make_look()) {        /* a look that this driver refuses: the next one that it takes */
     ihu_log(L"[boink] look %d does not work here", look);
-    look = 0;
-    tile_set("look", 0);
+    do look = (look + 1) % LOOKS; while (look && !make_look());     /* satin drew already, or nothing would be ready */
+    tile_set("look", look);
   }
   if (gl_state > 0) {
     if (first) log_graphics();
@@ -587,7 +607,7 @@ static void report(DWORD now)
 static void forget_programs(void)
 {
   int i;
-  for (i = 0; i < LOOKS; i++) grounds[i].id = bodies[i].id = 0;
+  for (i = 0; i < LOOKS; i++) grounds[i].id = bodies[i].id = 0, refused[i] = 0;
 }
 
 static void show(int on)
@@ -649,7 +669,7 @@ static float touch_body(float nx, float ny, int k)
 void boink_look(void)
 {
   if (gl_state <= 0 || !visible) return;
-  look = (look + 1) % LOOKS;
+  do look = (look + 1) % LOOKS; while (look && refused[look]);
   tile_set("look", look);
   measure_anew();
   ihu_log(L"[boink] look %d", look);
@@ -690,7 +710,7 @@ void boink_touch(int action, int x, int y)
     }
     ihu_log(L"[boink] press %d,%d: %s", x, y, k ? L"right" : L"left");
   } else if (action == 2 && pair.held >= 0) {
-    /* 5.7: from the eye to the front of the bodies */
+    /* 5.7: how far a finger's way moves the panel; tuned by eye, the eye itself is 6.0 away */
     Body *b = &pair.body[pair.held];
     float dx = (nx - press_x) * 5.7f / lens_x, dy = (ny - press_y) * 5.7f / lens_y;
     b->lean_x.target = clampf(base_x + dx * 0.95f, -0.58f, 0.58f);

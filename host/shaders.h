@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: MIT
  * The shaders of the pair: GLSL ES 1.00, so OpenGL ES 2 is enough.
- * The finishes (jelly, soap, metal, stress) are adapted from Booboink's shaders.js and
+ * The finishes (satin, soap, metal, stress) are adapted from Booboink's shaders.js and
  * finishes.js (MIT, SlimeCodex; THIRD-PARTY.md), by way of sensus-jelly: without textures, on this mesh.
- * World: the two stand on y = 0, beside each other, each 0.64 in radius and 1.1 high.
+ * World: the two panels lie on the chest plane y = 0, beside each other, each 0.65 in radius and 1.1 deep; y comes towards the eye.
  */
 #define GLSL(...) #__VA_ARGS__ "\n"
 

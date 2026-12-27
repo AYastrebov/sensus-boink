@@ -9,6 +9,9 @@ First public beta candidate. **Simulator only**: no car has run this version. Fo
 - Boink is now Booboink. The two jellies have become a 3D bust in a red satin halter top. The straps stay attached during diagonal drags.
 - Drag either side, lift it or let it swing back. The app counts collisions and offers Studio, soap bubble, liquid metal and stress map views.
 - Package ID remains `0x000000BD`. The store target is IHU 3.2.
+- A look that the unit's graphics driver refuses is left out, and the looks after it are still reached. Before, a program that did not link counted as ready.
+- A touch that the unit takes away lets go of the panel.
+- The whole page is in the pink palette, also the buttons and the place of the picture before it is drawn.
 
 ## 0.1.0-beta, not released
 

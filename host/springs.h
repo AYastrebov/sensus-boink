@@ -2,7 +2,7 @@
  * The physics of the pair: nothing here knows of the unit, so tests/springs.c runs it on the PC.
  * Two panels attach to a dress form at y = 0. Each is a handful of damped springs (Jelly's), and
  * where they would overlap a stiff, damped contact pushes them apart: that is the boink.
- * Units: a body is 0.64 in radius and 1.1 high.
+ * Units: a panel is 0.65 in radius and 1.1 deep.
  */
 #pragma once
 
