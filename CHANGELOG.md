@@ -2,9 +2,13 @@
 
 Each version says what it was tried on: a car with its IHU version, or the simulator only.
 
-## 0.2.0-beta
+## 0.2.0, 2026-12-29
 
-First public beta candidate. **Simulator only**: no car has run this version. For adults, while parked only.
+The first stable version. **0.2.0-beta ran in one car, an IHU 3.2.** This is the same program with a new version number. For adults, while parked only.
+
+## 0.2.0-beta, 2026-12-27
+
+First public beta. Simulator only when it came out; it has run in a car since (IHU 3.2). For adults, while parked only.
 
 - Boink is now Booboink. The two jellies have become a 3D bust in a red satin halter top. The straps stay attached during diagonal drags.
 - Drag either side, lift it or let it swing back. The app counts collisions and offers Studio, soap bubble, liquid metal and stress map views.

@@ -1,6 +1,6 @@
 # Booboink
 
-An interactive 3D bust in a bikini top for Volvo Sensus head units (IHU, Windows Embedded Compact 7 with Qt 5.1): drag one side of the bodice into the other and it boinks. **Beta: it has run in a PC simulator only, not in a car.**
+An interactive 3D bust in a bikini top for Volvo Sensus head units (IHU, Windows Embedded Compact 7 with Qt 5.1): drag one side of the bodice into the other and it boinks. **It has run in one car, an IHU 3.2** (0.2.0-beta, the same program as 0.2.0). Nobody has tried it on a 3.0 or 3.1.
 
 > [!CAUTION]
 > For adults. Unofficial software can permanently damage a head unit. You use this at your own risk, and only while parked.
@@ -21,7 +21,9 @@ The pictures are from the simulator on a PC, and so is the speed in them.
 
 ## Install
 
-The first release is intended for the **beta** branch of [sensus-apps](https://github.com/AYastrebov/sensus-apps), for IHU 3.2 only. Check the [releases page](https://github.com/AYastrebov/sensus-boink/releases) for the Homebrew ZIP and read the [installation precautions](https://github.com/AYastrebov/sensus-apps#readme) before installing. [Changelog](CHANGELOG.md).
+With [Homebrew](https://github.com/aaayd/SPAppstore) on the unit: **Repositories**, **Add repository**, type `AYastrebov/sensus-apps`, **Add**. Then **Apps**, **Booboink**, **Install**, while parked. It is listed for the IHU 3.2.
+The package of each version is also on the [releases](https://github.com/AYastrebov/sensus-boink/releases) page, as the zip that Homebrew takes. [What changed in each version](CHANGELOG.md).
+Read [what to know first](https://github.com/AYastrebov/sensus-apps#readme), above all with an IHU 3.0 or 3.1.
 
 ## Building
 

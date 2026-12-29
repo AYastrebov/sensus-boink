@@ -15,7 +15,7 @@
     "If the unit is too slow for it, it leaves out smooth edges, then the satin sheen, then resolution, and says so."
   ],
   "know": [
-    "**No car has run it yet.** It has run in a PC simulator only, so nobody knows yet how fast it is on a unit.",
+    "**It has run in one car, an IHU 3.2.** Nobody has tried it on a 3.0 or 3.1. The line at the bottom of the app says how fast it is on yours.",
     "**For adults, while parked only.** It cannot tell whether the car drives.",
     "One finger, no sound. It does not go online and asks the car nothing."
   ],
@@ -42,7 +42,7 @@
     }
   ],
   "car": {
-    "3.2": "No report yet",
+    "3.2": "0.2.0-beta ran in one car; 0.2.0 is the same program",
     "3.0 and 3.1": "No report yet"
   },
   "licence": "MIT",
