@@ -2,6 +2,14 @@
 
 Each version says what it was tried on: a car with its IHU version, or the simulator only.
 
+## 0.2.1-beta, 2026-12-30
+
+No car has run this version: tried on a PC only, in a simulator and in an emulation of the head unit.
+0.2.0-beta ran in one car, an IHU 3.2.
+
+- Protected against a fault of the unit's own system, which can make an app skip a few instructions after a system call. It closed NES Player in the emulator; whether it happens in a car is not known. The program is a little larger for it.
+- The page no longer says "beta": it was left there in 0.2.0.
+
 ## 0.2.0, 2026-12-29
 
 The first stable version. **0.2.0-beta ran in one car, an IHU 3.2.** This is the same program with a new version number. For adults, while parked only.
