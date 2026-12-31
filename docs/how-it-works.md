@@ -3,7 +3,7 @@
 The spring model comes from [Jelly](https://github.com/AYastrebov/sensus-jelly/blob/main/docs/how-it-works.md).
 Here the camera looks along negative y, with z pointing down the screen. The backdrop shader draws the fixed dress form and moving shadows.
 Two meshes in front of it bend independently. Vertical drags drive the z spring; a poke pushes into the screen.
-All of it was tuned by eye and in a PC simulator. It has run in one car, an IHU 3.2; its speed there was not measured.
+All of it was tuned by eye and in a PC simulator. It has run in one car, an IHU 3.2; full screen it showed 58 frames per second there, as its owner reports (0.2.0-beta).
 
 ## The hit (`host/springs.h`)
 
