@@ -1,6 +1,6 @@
 # Booboink
 
-An interactive 3D bust in a bikini top for Volvo Sensus head units (IHU, Windows Embedded Compact 7 with Qt 5.1): drag one side of the bodice into the other and it boinks. **It has run in one car, an IHU 3.2** (0.2.0-beta; 0.2.0 is the same program). No car has run 0.2.1-beta yet. Nobody has tried it on a 3.0 or 3.1.
+An interactive 3D bust in a bikini top for Volvo Sensus head units (IHU, Windows Embedded Compact 7 with Qt 5.1): drag one side of the bodice into the other and it boinks. **It has run in one car, an IHU 3.2** (0.2.0-beta; 0.2.0 is the same program). No report from a car yet names 0.2.1-beta or 0.2.1. Nobody has tried it on a 3.0 or 3.1.
 
 > [!CAUTION]
 > For adults. Unofficial software can permanently damage a head unit. You use this at your own risk, and only while parked.
